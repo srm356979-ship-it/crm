@@ -84,7 +84,10 @@ async function renderDashboard() {
   // Stats Calculations (Current month)
   const monthlyRevenue = currentMonthVisits.reduce((sum, v) => sum + (v.paidAmount || 0), 0);
   const monthlyAnesthesiaCost = currentMonthVisits.reduce((sum, v) => sum + (v.anesthesiaCost || 0), 0);
-  const monthlyNetProfit = monthlyRevenue - monthlyAnesthesiaCost;
+  const monthlyAdditionalSalesCost = currentMonthVisits.reduce((sum, v) => {
+    return sum + (v.needleCost || 0) + (v.filmCost || 0) + (v.anestheticCost || 0) + (v.lotionsSpraysCost || 0);
+  }, 0);
+  const monthlyNetProfit = monthlyRevenue - monthlyAnesthesiaCost - monthlyAdditionalSalesCost;
   const monthlyDurationMin = currentMonthVisits.reduce((sum, v) => sum + (v.duration || 0), 0);
   const monthlyHours = parseFloat((monthlyDurationMin / 60).toFixed(1));
   const avgCheck = currentMonthVisits.length > 0 
@@ -287,20 +290,30 @@ export async function renderVisits(filterText = '') {
   });
 
   if (filtered.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--text-muted);">Посещения не найдены</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Посещения не найдены</td></tr>`;
     return;
   }
 
   filtered.forEach(v => {
     const client = clients.find(c => c.id === v.clientId) || { name: 'Неизвестный' };
     const tr = document.createElement('tr');
+    
+    // Additional Sales string
+    const salesItems = [];
+    if (v.needleSold) salesItems.push('Иголка');
+    if (v.filmSold) salesItems.push('Пленка');
+    if (v.anestheticSold) salesItems.push('Анестетик');
+    if (v.lotionsSpraysSold) salesItems.push('Лосьоны/спреи');
+    const salesText = salesItems.length > 0 ? salesItems.join(', ') : '—';
+
     tr.innerHTML = `
       <td>${formatDate(v.date)}</td>
       <td><strong class="client-link" data-id="${v.clientId}" style="color: var(--accent-secondary); cursor: pointer;">${client.name}</strong></td>
       <td><span class="badge badge-info">${v.zone}</span></td>
       <td>${v.duration} мин</td>
       <td>${formatMoney(v.cost)}</td>
-      <td>${v.anesthesiaUsed ? `<span class="badge badge-warning">${v.anesthesiaWeight} г (${formatMoney(v.anesthesiaCost)})</span>` : '—'}</td>
+      <td>${v.anesthesiaUsed ? `<span class="badge badge-warning">${v.anesthesiaType || 'B-Cain'}: ${v.anesthesiaWeight} г (${formatMoney(v.anesthesiaCost)})</span>` : '—'}</td>
+      <td><span style="font-size: 0.9rem;">${salesText}</span></td>
       <td><span class="badge ${v.paidAmount >= v.cost ? 'badge-success' : 'badge-warning'}">${formatMoney(v.paidAmount)}</span></td>
       <td>${v.paymentMethod}</td>
       <td>
@@ -361,7 +374,7 @@ async function renderAnesthesia() {
   document.getElementById('stat-anesthesia-total-cost').textContent = formatMoney(totalCost);
 
   if (visits.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Расход анестетика пока не зафиксирован</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-muted);">Расход анестетика пока не зафиксирован</td></tr>`;
     return;
   }
 
@@ -371,6 +384,7 @@ async function renderAnesthesia() {
     tr.innerHTML = `
       <td>${formatDate(v.date)}</td>
       <td><strong class="client-link" data-id="${v.clientId}" style="color: var(--accent-secondary); cursor: pointer;">${client.name}</strong></td>
+      <td><span class="badge badge-warning">${v.anesthesiaType || 'B-Cain'}</span></td>
       <td><strong>${v.anesthesiaWeight} г</strong></td>
       <td>${formatMoney(v.anesthesiaCost)}</td>
       <td><span class="badge badge-info">${v.zone}</span></td>
@@ -575,6 +589,13 @@ export async function openVisitModal(visitId = null) {
 
   await populateClientDropdowns();
 
+  // Load prices dynamically into labels
+  const settings = await getSettings();
+  document.getElementById('label-needle-price').textContent = `(${settings.needlePrice} ${settings.currency})`;
+  document.getElementById('label-film-price').textContent = `(${settings.filmPrice} ${settings.currency})`;
+  document.getElementById('label-anesthetic-price').textContent = `(${settings.anestheticPrice} ${settings.currency})`;
+  document.getElementById('label-lotions-sprays-price').textContent = `(${settings.lotionsSpraysPrice} ${settings.currency})`;
+
   if (visitId) {
     const visits = await getVisits();
     const visit = visits.find(v => v.id === visitId);
@@ -594,15 +615,54 @@ export async function openVisitModal(visitId = null) {
     anesthesiaCheck.checked = visit.anesthesiaUsed;
     if (visit.anesthesiaUsed) {
       anesthesiaSection.style.display = 'block';
+      document.getElementById('visit-anesthesia-type').value = visit.anesthesiaType || 'B-Cain';
       document.getElementById('visit-anesthesia-weight').value = visit.anesthesiaWeight;
       document.getElementById('visit-anesthesia-cost').value = visit.anesthesiaCost;
     }
+
+    // Set additional sales checkboxes
+    document.getElementById('visit-needle-sold').checked = !!visit.needleSold;
+    document.getElementById('visit-film-sold').checked = !!visit.filmSold;
+    document.getElementById('visit-anesthetic-sold').checked = !!visit.anestheticSold;
+    document.getElementById('visit-lotions-sprays-sold').checked = !!visit.lotionsSpraysSold;
   } else {
     title.textContent = 'Новый визит';
     document.getElementById('visit-id').value = '';
     document.getElementById('visit-date').value = new Date().toISOString().split('T')[0];
     document.getElementById('visit-payment-method').value = 'Перевод';
+    
+    // Clear additional sales checkboxes
+    document.getElementById('visit-needle-sold').checked = false;
+    document.getElementById('visit-film-sold').checked = false;
+    document.getElementById('visit-anesthetic-sold').checked = false;
+    document.getElementById('visit-lotions-sprays-sold').checked = false;
   }
 
+  // Update recommended total
+  await recalcVisitTotalCost();
+
   modal.classList.add('active');
+}
+
+// 9. RECALCULATE VISIT TOTAL RECOMMENDATION
+export async function recalcVisitTotalCost() {
+  const settings = await getSettings();
+  const procedureCost = parseFloat(document.getElementById('visit-cost').value || 0);
+  
+  let total = procedureCost;
+  
+  if (document.getElementById('visit-needle-sold').checked) {
+    total += settings.needlePrice;
+  }
+  if (document.getElementById('visit-film-sold').checked) {
+    total += settings.filmPrice;
+  }
+  if (document.getElementById('visit-anesthetic-sold').checked) {
+    total += settings.anestheticPrice;
+  }
+  if (document.getElementById('visit-lotions-sprays-sold').checked) {
+    total += settings.lotionsSpraysPrice;
+  }
+  
+  document.getElementById('visit-calculated-total-cost').textContent = `${Math.round(total)} ${settings.currency}`;
 }

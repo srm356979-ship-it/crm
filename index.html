@@ -205,6 +205,7 @@
                     <th>Длительность</th>
                     <th>Стоимость</th>
                     <th>Анестезия</th>
+                    <th>Доп. продажи</th>
                     <th>Сумма оплаты</th>
                     <th>Способ оплаты</th>
                     <th>Действия</th>
@@ -243,6 +244,7 @@
                   <tr>
                     <th>Дата</th>
                     <th>Клиент</th>
+                    <th>Препарат</th>
                     <th>Вес препарата (г)</th>
                     <th>Себестоимость</th>
                     <th>Процедура (Зона)</th>
@@ -263,13 +265,75 @@
               <h2>Настройки CRM</h2>
             </div>
             
-            <div class="form-group" style="max-width: 400px; margin-bottom: 24px;">
-              <label for="settings-cost-per-gram">Себестоимость анестетика за 1 грамм (грн)</label>
-              <div style="display: flex; gap: 10px;">
-                <input type="number" class="form-control" id="settings-cost-per-gram" value="100">
-                <button class="btn btn-primary" id="btn-save-settings">Сохранить</button>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; max-width: 800px; margin-bottom: 24px;">
+              <div>
+                <h3 style="font-size: 1.1rem; margin-bottom: 12px; color: var(--accent-secondary);">Анестетики (Себестоимость)</h3>
+                
+                <div class="form-group" style="display: none;">
+                  <label for="settings-cost-per-gram">Себестоимость анестетика (общая)</label>
+                  <input type="number" class="form-control" id="settings-cost-per-gram" value="100">
+                </div>
+
+                <div class="form-group" style="margin-bottom: 12px;">
+                  <label for="settings-cost-per-gram-bcain">B-Cain за 1 г (грн)</label>
+                  <input type="number" class="form-control" id="settings-cost-per-gram-bcain" value="100">
+                </div>
+                <div class="form-group" style="margin-bottom: 12px;">
+                  <label for="settings-cost-per-gram-septanest">Septanest за 1 г (грн)</label>
+                  <input type="number" class="form-control" id="settings-cost-per-gram-septanest" value="120">
+                </div>
+              </div>
+
+              <div>
+                <h3 style="font-size: 1.1rem; margin-bottom: 12px; color: var(--accent-secondary);">Дополнительные продажи (грн)</h3>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-secondary);">Иголка (Себ-сть)</label>
+                    <input type="number" class="form-control" id="settings-needle-cost" value="20">
+                  </div>
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-secondary);">Иголка (Цена)</label>
+                    <input type="number" class="form-control" id="settings-needle-price" value="50">
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-secondary);">Пленка (Себ-сть)</label>
+                    <input type="number" class="form-control" id="settings-film-cost" value="10">
+                  </div>
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-secondary);">Пленка (Цена)</label>
+                    <input type="number" class="form-control" id="settings-film-price" value="30">
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-secondary);">Анестетик (Себ-сть)</label>
+                    <input type="number" class="form-control" id="settings-anesthetic-cost" value="150">
+                  </div>
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-secondary);">Анестетик (Цена)</label>
+                    <input type="number" class="form-control" id="settings-anesthetic-price" value="400">
+                  </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-secondary);">Лосьоны (Себ-сть)</label>
+                    <input type="number" class="form-control" id="settings-lotions-sprays-cost" value="80">
+                  </div>
+                  <div>
+                    <label style="font-size: 0.85rem; color: var(--text-secondary);">Лосьоны (Цена)</label>
+                    <input type="number" class="form-control" id="settings-lotions-sprays-price" value="200">
+                  </div>
+                </div>
               </div>
             </div>
+
+            <button class="btn btn-primary" id="btn-save-settings">Сохранить</button>
 
             <hr style="border: 0; border-top: 1px solid var(--border-light); margin: 30px 0;">
 
@@ -402,6 +466,13 @@
             </div>
 
             <div id="anesthesia-details-section" style="display: none; background: rgba(255, 255, 255, 0.03); padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--border-light); margin-bottom: 16px;">
+              <div class="form-group" style="margin-bottom: 12px;">
+                <label for="visit-anesthesia-type">Препарат анестезии</label>
+                <select class="form-control" id="visit-anesthesia-type">
+                  <option value="B-Cain">B-Cain</option>
+                  <option value="Septanest">Septanest</option>
+                </select>
+              </div>
               <div class="form-row" style="margin-bottom: 0;">
                 <div class="form-group" style="margin-bottom: 0;">
                   <label for="visit-anesthesia-weight">Расход анестетика (г)</label>
@@ -412,6 +483,47 @@
                   <input type="number" class="form-control" id="visit-anesthesia-cost" placeholder="Рассчитается автоматически">
                 </div>
               </div>
+            </div>
+
+            <!-- Additional Sales Section -->
+            <div class="form-group" style="margin-top: 16px; margin-bottom: 16px;">
+              <label style="font-weight: 600; display: block; margin-bottom: 8px; color: var(--accent-secondary);">Дополнительные продажи:</label>
+              
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                <div class="form-check-inline" style="background: rgba(255, 255, 255, 0.02); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-light); display: flex; align-items: center; gap: 8px;">
+                  <input type="checkbox" id="visit-needle-sold" style="cursor: pointer;">
+                  <label for="visit-needle-sold" style="cursor: pointer; margin-bottom: 0; font-size: 0.9rem;">
+                    Иголка <span id="label-needle-price" style="font-size: 0.8rem; color: var(--text-muted);">(-- грн)</span>
+                  </label>
+                </div>
+                
+                <div class="form-check-inline" style="background: rgba(255, 255, 255, 0.02); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-light); display: flex; align-items: center; gap: 8px;">
+                  <input type="checkbox" id="visit-film-sold" style="cursor: pointer;">
+                  <label for="visit-film-sold" style="cursor: pointer; margin-bottom: 0; font-size: 0.9rem;">
+                    Пленка <span id="label-film-price" style="font-size: 0.8rem; color: var(--text-muted);">(-- грн)</span>
+                  </label>
+                </div>
+
+                <div class="form-check-inline" style="background: rgba(255, 255, 255, 0.02); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-light); display: flex; align-items: center; gap: 8px;">
+                  <input type="checkbox" id="visit-anesthetic-sold" style="cursor: pointer;">
+                  <label for="visit-anesthetic-sold" style="cursor: pointer; margin-bottom: 0; font-size: 0.9rem;">
+                    Анестетик (тюбик) <span id="label-anesthetic-price" style="font-size: 0.8rem; color: var(--text-muted);">(-- грн)</span>
+                  </label>
+                </div>
+
+                <div class="form-check-inline" style="background: rgba(255, 255, 255, 0.02); padding: 8px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-light); display: flex; align-items: center; gap: 8px;">
+                  <input type="checkbox" id="visit-lotions-sprays-sold" style="cursor: pointer;">
+                  <label for="visit-lotions-sprays-sold" style="cursor: pointer; margin-bottom: 0; font-size: 0.9rem;">
+                    Лосьоны и спреи <span id="label-lotions-sprays-price" style="font-size: 0.8rem; color: var(--text-muted);">(-- грн)</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Auto-Calculated Total Recommendation -->
+            <div id="visit-totals-recommendation" class="totals-recommendation-box" style="background: rgba(14, 165, 233, 0.1); border-left: 4px solid var(--accent-secondary); padding: 10px 14px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; margin-bottom: 16px; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center; transition: var(--transition-smooth); cursor: pointer;" title="Нажмите, чтобы скопировать в сумму оплаты">
+              <span>Рекомендуемая сумма (Процедура + Доп. продажи):</span>
+              <strong id="visit-calculated-total-cost" style="color: var(--accent-secondary); font-size: 1.1rem; display: flex; align-items: center; gap: 4px;">0 грн</strong>
             </div>
 
             <div class="form-row">

@@ -15,7 +15,8 @@ import {
   renderClients, 
   renderVisits, 
   openClientModal, 
-  openVisitModal 
+  openVisitModal,
+  recalcVisitTotalCost
 } from './ui.js';
 
 // Initialize App
@@ -30,9 +31,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 // Setup Settings Values
 async function loadSettingsUI() {
   const settings = await getSettings();
-  const input = document.getElementById('settings-cost-per-gram');
-  if (input) {
-    input.value = settings.anesthesiaCostPerGram;
+  const ids = {
+    'settings-cost-per-gram': settings.anesthesiaCostPerGram,
+    'settings-cost-per-gram-bcain': settings.anesthesiaCostPerGram_BCain,
+    'settings-cost-per-gram-septanest': settings.anesthesiaCostPerGram_Septanest,
+    'settings-needle-cost': settings.needleCost,
+    'settings-needle-price': settings.needlePrice,
+    'settings-film-cost': settings.filmCost,
+    'settings-film-price': settings.filmPrice,
+    'settings-anesthetic-cost': settings.anestheticCost,
+    'settings-anesthetic-price': settings.anestheticPrice,
+    'settings-lotions-sprays-cost': settings.lotionsSpraysCost,
+    'settings-lotions-sprays-price': settings.lotionsSpraysPrice
+  };
+
+  for (const [id, val] of Object.entries(ids)) {
+    const input = document.getElementById(id);
+    if (input) {
+      input.value = val;
+    }
   }
 }
 
@@ -171,6 +188,7 @@ function setupEventListeners() {
   const anesthesiaDetails = document.getElementById('anesthesia-details-section');
   const anesthesiaWeightInput = document.getElementById('visit-anesthesia-weight');
   const anesthesiaCostInput = document.getElementById('visit-anesthesia-cost');
+  const anesthesiaTypeSelect = document.getElementById('visit-anesthesia-type');
 
   if (anesthesiaCheckbox) {
     anesthesiaCheckbox.addEventListener('change', async () => {
@@ -188,11 +206,53 @@ function setupEventListeners() {
   if (anesthesiaWeightInput) {
     anesthesiaWeightInput.addEventListener('input', recalcAnesthesiaCost);
   }
+  if (anesthesiaTypeSelect) {
+    anesthesiaTypeSelect.addEventListener('change', recalcAnesthesiaCost);
+  }
 
   async function recalcAnesthesiaCost() {
     const settings = await getSettings();
     const grams = parseFloat(anesthesiaWeightInput.value || 0);
-    anesthesiaCostInput.value = Math.round(grams * settings.anesthesiaCostPerGram);
+    const type = anesthesiaTypeSelect?.value || 'B-Cain';
+    
+    let costPerGram = settings.anesthesiaCostPerGram_BCain;
+    if (type === 'Septanest') {
+      costPerGram = settings.anesthesiaCostPerGram_Septanest;
+    }
+    anesthesiaCostInput.value = Math.round(grams * costPerGram);
+  }
+
+  // Recalc total cost listeners
+  const costInputEl = document.getElementById('visit-cost');
+  if (costInputEl) {
+    costInputEl.addEventListener('input', recalcVisitTotalCost);
+  }
+
+  const additionalCheckboxes = [
+    'visit-needle-sold',
+    'visit-film-sold',
+    'visit-anesthetic-sold',
+    'visit-lotions-sprays-sold'
+  ];
+
+  additionalCheckboxes.forEach(id => {
+    const checkbox = document.getElementById(id);
+    if (checkbox) {
+      checkbox.addEventListener('change', recalcVisitTotalCost);
+    }
+  });
+
+  const totalsRecBox = document.getElementById('visit-totals-recommendation');
+  if (totalsRecBox) {
+    totalsRecBox.addEventListener('click', () => {
+      const recCostElement = document.getElementById('visit-calculated-total-cost');
+      if (recCostElement) {
+        const val = parseInt(recCostElement.textContent || 0, 10);
+        if (!isNaN(val)) {
+          document.getElementById('visit-paid').value = val;
+        }
+      }
+    });
   }
 
   // 7. VISIT FORM SUBMIT
@@ -219,6 +279,11 @@ function setupEventListeners() {
         anesthesiaUsed: anesthesiaCheckbox.checked,
         anesthesiaWeight: anesthesiaWeightInput.value,
         anesthesiaCost: anesthesiaCostInput.value,
+        anesthesiaType: document.getElementById('visit-anesthesia-type').value,
+        needleSold: document.getElementById('visit-needle-sold').checked,
+        filmSold: document.getElementById('visit-film-sold').checked,
+        anestheticSold: document.getElementById('visit-anesthetic-sold').checked,
+        lotionsSpraysSold: document.getElementById('visit-lotions-sprays-sold').checked,
         paidAmount: document.getElementById('visit-paid').value,
         paymentMethod: document.getElementById('visit-payment-method').value,
       };
@@ -245,13 +310,22 @@ function setupEventListeners() {
   const saveSettingsBtn = document.getElementById('btn-save-settings');
   if (saveSettingsBtn) {
     saveSettingsBtn.addEventListener('click', async () => {
-      const costInput = document.getElementById('settings-cost-per-gram');
-      const cost = parseFloat(costInput.value || 0);
-      
       saveSettingsBtn.disabled = true;
       try {
-        const settings = await getSettings();
-        settings.anesthesiaCostPerGram = cost;
+        const settings = {
+          anesthesiaCostPerGram: parseFloat(document.getElementById('settings-cost-per-gram')?.value || 100),
+          anesthesiaCostPerGram_BCain: parseFloat(document.getElementById('settings-cost-per-gram-bcain')?.value || 100),
+          anesthesiaCostPerGram_Septanest: parseFloat(document.getElementById('settings-cost-per-gram-septanest')?.value || 120),
+          needleCost: parseFloat(document.getElementById('settings-needle-cost')?.value || 20),
+          needlePrice: parseFloat(document.getElementById('settings-needle-price')?.value || 50),
+          filmCost: parseFloat(document.getElementById('settings-film-cost')?.value || 10),
+          filmPrice: parseFloat(document.getElementById('settings-film-price')?.value || 30),
+          anestheticCost: parseFloat(document.getElementById('settings-anesthetic-cost')?.value || 150),
+          anestheticPrice: parseFloat(document.getElementById('settings-anesthetic-price')?.value || 400),
+          lotionsSpraysCost: parseFloat(document.getElementById('settings-lotions-sprays-cost')?.value || 80),
+          lotionsSpraysPrice: parseFloat(document.getElementById('settings-lotions-sprays-price')?.value || 200),
+          currency: 'грн'
+        };
         await saveSettings(settings);
         alert('Настройки успешно сохранены!');
         await updateUI();

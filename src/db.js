@@ -8,6 +8,16 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const DEFAULT_SETTINGS = {
   anesthesiaCostPerGram: 100,
+  anesthesiaCostPerGram_BCain: 100,
+  anesthesiaCostPerGram_Septanest: 120,
+  needleCost: 20,
+  needlePrice: 50,
+  filmCost: 10,
+  filmPrice: 30,
+  anestheticCost: 150,
+  anestheticPrice: 400,
+  lotionsSpraysCost: 80,
+  lotionsSpraysPrice: 200,
   currency: 'грн'
 };
 
@@ -198,6 +208,19 @@ function mapVisitFromDB(v) {
     anesthesiaUsed: v.anesthesia_used,
     anesthesiaWeight: parseFloat(v.anesthesia_weight || 0),
     anesthesiaCost: parseFloat(v.anesthesia_cost || 0),
+    anesthesiaType: v.anesthesia_type || 'B-Cain',
+    needleSold: !!v.needle_sold,
+    needleCost: parseFloat(v.needle_cost || 0),
+    needlePrice: parseFloat(v.needle_price || 0),
+    filmSold: !!v.film_sold,
+    filmCost: parseFloat(v.film_cost || 0),
+    filmPrice: parseFloat(v.film_price || 0),
+    anestheticSold: !!v.anesthetic_sold,
+    anestheticCost: parseFloat(v.anesthetic_cost || 0),
+    anestheticPrice: parseFloat(v.anesthetic_price || 0),
+    lotionsSpraysSold: !!v.lotions_sprays_sold,
+    lotionsSpraysCost: parseFloat(v.lotions_sprays_cost || 0),
+    lotionsSpraysPrice: parseFloat(v.lotions_sprays_price || 0),
     paidAmount: parseFloat(v.paid_amount || 0),
     paymentMethod: v.payment_method
   };
@@ -214,6 +237,19 @@ function mapVisitToDB(v) {
     anesthesia_used: v.anesthesiaUsed,
     anesthesia_weight: v.anesthesiaWeight,
     anesthesia_cost: v.anesthesiaCost,
+    anesthesia_type: v.anesthesiaType || null,
+    needle_sold: !!v.needleSold,
+    needle_cost: v.needleCost || 0,
+    needle_price: v.needlePrice || 0,
+    film_sold: !!v.filmSold,
+    film_cost: v.filmCost || 0,
+    film_price: v.filmPrice || 0,
+    anesthetic_sold: !!v.anestheticSold,
+    anesthetic_cost: v.anestheticCost || 0,
+    anesthetic_price: v.anestheticPrice || 0,
+    lotions_sprays_sold: !!v.lotionsSpraysSold,
+    lotions_sprays_cost: v.lotionsSpraysCost || 0,
+    lotions_sprays_price: v.lotionsSpraysPrice || 0,
     paid_amount: v.paidAmount,
     payment_method: v.paymentMethod
   };
@@ -272,6 +308,16 @@ export async function getSettings() {
 
     return {
       anesthesiaCostPerGram: settingsMap.anesthesiaCostPerGram ? parseFloat(settingsMap.anesthesiaCostPerGram) : DEFAULT_SETTINGS.anesthesiaCostPerGram,
+      anesthesiaCostPerGram_BCain: settingsMap.anesthesiaCostPerGram_BCain ? parseFloat(settingsMap.anesthesiaCostPerGram_BCain) : DEFAULT_SETTINGS.anesthesiaCostPerGram_BCain,
+      anesthesiaCostPerGram_Septanest: settingsMap.anesthesiaCostPerGram_Septanest ? parseFloat(settingsMap.anesthesiaCostPerGram_Septanest) : DEFAULT_SETTINGS.anesthesiaCostPerGram_Septanest,
+      needleCost: settingsMap.needleCost ? parseFloat(settingsMap.needleCost) : DEFAULT_SETTINGS.needleCost,
+      needlePrice: settingsMap.needlePrice ? parseFloat(settingsMap.needlePrice) : DEFAULT_SETTINGS.needlePrice,
+      filmCost: settingsMap.filmCost ? parseFloat(settingsMap.filmCost) : DEFAULT_SETTINGS.filmCost,
+      filmPrice: settingsMap.filmPrice ? parseFloat(settingsMap.filmPrice) : DEFAULT_SETTINGS.filmPrice,
+      anestheticCost: settingsMap.anestheticCost ? parseFloat(settingsMap.anestheticCost) : DEFAULT_SETTINGS.anestheticCost,
+      anestheticPrice: settingsMap.anestheticPrice ? parseFloat(settingsMap.anestheticPrice) : DEFAULT_SETTINGS.anestheticPrice,
+      lotionsSpraysCost: settingsMap.lotionsSpraysCost ? parseFloat(settingsMap.lotionsSpraysCost) : DEFAULT_SETTINGS.lotionsSpraysCost,
+      lotionsSpraysPrice: settingsMap.lotionsSpraysPrice ? parseFloat(settingsMap.lotionsSpraysPrice) : DEFAULT_SETTINGS.lotionsSpraysPrice,
       currency: settingsMap.currency || DEFAULT_SETTINGS.currency
     };
   } catch (err) {
@@ -357,10 +403,32 @@ export async function addVisit(visitData) {
   const settings = await getSettings();
   
   const anesthesiaUsed = !!visitData.anesthesiaUsed;
+  const anesthesiaType = anesthesiaUsed ? (visitData.anesthesiaType || 'B-Cain') : null;
   const anesthesiaWeight = anesthesiaUsed ? parseFloat(visitData.anesthesiaWeight || 0) : 0;
+  
+  let anesthesiaCostPerGram = settings.anesthesiaCostPerGram_BCain;
+  if (anesthesiaType === 'Septanest') {
+    anesthesiaCostPerGram = settings.anesthesiaCostPerGram_Septanest;
+  }
   const anesthesiaCost = anesthesiaUsed 
-    ? (visitData.anesthesiaCost !== undefined ? parseFloat(visitData.anesthesiaCost) : anesthesiaWeight * settings.anesthesiaCostPerGram) 
+    ? (visitData.anesthesiaCost !== undefined && visitData.anesthesiaCost !== '' ? parseFloat(visitData.anesthesiaCost) : anesthesiaWeight * anesthesiaCostPerGram) 
     : 0;
+
+  const needleSold = !!visitData.needleSold;
+  const needleCost = needleSold ? (visitData.needleCost !== undefined && visitData.needleCost !== '' ? parseFloat(visitData.needleCost) : settings.needleCost) : 0;
+  const needlePrice = needleSold ? (visitData.needlePrice !== undefined && visitData.needlePrice !== '' ? parseFloat(visitData.needlePrice) : settings.needlePrice) : 0;
+
+  const filmSold = !!visitData.filmSold;
+  const filmCost = filmSold ? (visitData.filmCost !== undefined && visitData.filmCost !== '' ? parseFloat(visitData.filmCost) : settings.filmCost) : 0;
+  const filmPrice = filmSold ? (visitData.filmPrice !== undefined && visitData.filmPrice !== '' ? parseFloat(visitData.filmPrice) : settings.filmPrice) : 0;
+
+  const anestheticSold = !!visitData.anestheticSold;
+  const anestheticCost = anestheticSold ? (visitData.anestheticCost !== undefined && visitData.anestheticCost !== '' ? parseFloat(visitData.anestheticCost) : settings.anestheticCost) : 0;
+  const anestheticPrice = anestheticSold ? (visitData.anestheticPrice !== undefined && visitData.anestheticPrice !== '' ? parseFloat(visitData.anestheticPrice) : settings.anestheticPrice) : 0;
+
+  const lotionsSpraysSold = !!visitData.lotionsSpraysSold;
+  const lotionsSpraysCost = lotionsSpraysSold ? (visitData.lotionsSpraysCost !== undefined && visitData.lotionsSpraysCost !== '' ? parseFloat(visitData.lotionsSpraysCost) : settings.lotionsSpraysCost) : 0;
+  const lotionsSpraysPrice = lotionsSpraysSold ? (visitData.lotionsSpraysPrice !== undefined && visitData.lotionsSpraysPrice !== '' ? parseFloat(visitData.lotionsSpraysPrice) : settings.lotionsSpraysPrice) : 0;
 
   const newVisit = {
     id: generateUUID(),
@@ -372,6 +440,19 @@ export async function addVisit(visitData) {
     anesthesiaUsed,
     anesthesiaWeight,
     anesthesiaCost,
+    anesthesiaType,
+    needleSold,
+    needleCost,
+    needlePrice,
+    filmSold,
+    filmCost,
+    filmPrice,
+    anestheticSold,
+    anestheticCost,
+    anestheticPrice,
+    lotionsSpraysSold,
+    lotionsSpraysCost,
+    lotionsSpraysPrice,
     paidAmount: parseFloat(visitData.paidAmount || 0),
     paymentMethod: visitData.paymentMethod || 'Перевод'
   };
@@ -400,9 +481,94 @@ export async function addVisit(visitData) {
 }
 
 export async function updateVisit(visitData) {
+  const settings = await getSettings();
+  
+  // Fetch existing visit to preserve historical prices
+  let oldVisit = {};
+  try {
+    const { data, error } = await supabase
+      .from('visits')
+      .select('*')
+      .eq('id', visitData.id)
+      .single();
+    if (!error && data) {
+      oldVisit = mapVisitFromDB(data);
+    }
+  } catch (e) {
+    console.error('Error fetching old visit:', e.message);
+  }
+
   const anesthesiaUsed = !!visitData.anesthesiaUsed;
+  const anesthesiaType = anesthesiaUsed ? (visitData.anesthesiaType || 'B-Cain') : null;
   const anesthesiaWeight = anesthesiaUsed ? parseFloat(visitData.anesthesiaWeight || 0) : 0;
-  const anesthesiaCost = anesthesiaUsed ? parseFloat(visitData.anesthesiaCost || 0) : 0;
+  
+  // Anesthesia cost calculation
+  let anesthesiaCost = 0;
+  if (anesthesiaUsed) {
+    if (visitData.anesthesiaCost !== undefined && visitData.anesthesiaCost !== '') {
+      anesthesiaCost = parseFloat(visitData.anesthesiaCost);
+    } else if (oldVisit.anesthesiaUsed && oldVisit.anesthesiaType === anesthesiaType && oldVisit.anesthesiaWeight === anesthesiaWeight) {
+      anesthesiaCost = oldVisit.anesthesiaCost;
+    } else {
+      let costPerGram = settings.anesthesiaCostPerGram_BCain;
+      if (anesthesiaType === 'Septanest') {
+        costPerGram = settings.anesthesiaCostPerGram_Septanest;
+      }
+      anesthesiaCost = anesthesiaWeight * costPerGram;
+    }
+  }
+
+  const needleSold = !!visitData.needleSold;
+  let needleCost = 0;
+  let needlePrice = 0;
+  if (needleSold) {
+    if (oldVisit.needleSold) {
+      needleCost = oldVisit.needleCost;
+      needlePrice = oldVisit.needlePrice;
+    } else {
+      needleCost = settings.needleCost;
+      needlePrice = settings.needlePrice;
+    }
+  }
+
+  const filmSold = !!visitData.filmSold;
+  let filmCost = 0;
+  let filmPrice = 0;
+  if (filmSold) {
+    if (oldVisit.filmSold) {
+      filmCost = oldVisit.filmCost;
+      filmPrice = oldVisit.filmPrice;
+    } else {
+      filmCost = settings.filmCost;
+      filmPrice = settings.filmPrice;
+    }
+  }
+
+  const anestheticSold = !!visitData.anestheticSold;
+  let anestheticCost = 0;
+  let anestheticPrice = 0;
+  if (anestheticSold) {
+    if (oldVisit.anestheticSold) {
+      anestheticCost = oldVisit.anestheticCost;
+      anestheticPrice = oldVisit.anestheticPrice;
+    } else {
+      anestheticCost = settings.anestheticCost;
+      anestheticPrice = settings.anestheticPrice;
+    }
+  }
+
+  const lotionsSpraysSold = !!visitData.lotionsSpraysSold;
+  let lotionsSpraysCost = 0;
+  let lotionsSpraysPrice = 0;
+  if (lotionsSpraysSold) {
+    if (oldVisit.lotionsSpraysSold) {
+      lotionsSpraysCost = oldVisit.lotionsSpraysCost;
+      lotionsSpraysPrice = oldVisit.lotionsSpraysPrice;
+    } else {
+      lotionsSpraysCost = settings.lotionsSpraysCost;
+      lotionsSpraysPrice = settings.lotionsSpraysPrice;
+    }
+  }
 
   const updated = {
     id: visitData.id,
@@ -414,6 +580,19 @@ export async function updateVisit(visitData) {
     anesthesiaUsed,
     anesthesiaWeight,
     anesthesiaCost,
+    anesthesiaType,
+    needleSold,
+    needleCost,
+    needlePrice,
+    filmSold,
+    filmCost,
+    filmPrice,
+    anestheticSold,
+    anestheticCost,
+    anestheticPrice,
+    lotionsSpraysSold,
+    lotionsSpraysCost,
+    lotionsSpraysPrice,
     paidAmount: parseFloat(visitData.paidAmount || 0),
     paymentMethod: visitData.paymentMethod
   };
